@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>貪食蛇小遊戲</title>
+  <style>
+    body {
+      background: #111827;
+      color: #f9fafb;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      background: #1f2937;
+      border: 3px solid #10b981;
+      border-radius: 8px;
+      margin: 12px 0;
+    }
+    button {
+      background: #10b981;
+      color: #111827;
+      border: none;
+      padding: 8px 18px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <h2>貪食蛇 分數：<span id="score">0</span></h2>
+  <canvas id="game" width="400" height="400"></canvas>
+  <p id="status">用方向鍵（↑ ↓ ← →）控制移動</p>
+  <button onclick="resetGame()">重新開始</button>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const grid = 20;
+    const count = canvas.width / grid;
+
+    let snake, food, dx, dy, score, timer, changingDir;
+
+    function spawnFood() {
+      let pos;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * count),
+          y: Math.floor(Math.random() * count),
+        };
+      } while (snake.some((s) => s.x === pos.x && s.y === pos.y));
+      return pos;
+    }
+
+    function resetGame() {
+      clearInterval(timer);
+      snake = [{ x: 10, y: 10 }];
+      dx = 1;
+      dy = 0;
+      score = 0;
+      changingDir = false;
+      food = spawnFood();
+      document.getElementById("score").textContent = score;
+      document.getElementById("status").textContent = "用方向鍵（↑ ↓ ← →）控制移動";
+      timer = setInterval(tick, 120);
+    }
+
+    function tick() {
+      changingDir = false;
+      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+      const hitWall = head.x < 0 || head.x >= count || head.y < 0 || head.y >= count;
+      const hitSelf = snake.some((s) => s.x === head.x && s.y === head.y);
+      if (hitWall || hitSelf) {
+        clearInterval(timer);
+        document.getElementById("status").textContent = "遊戲結束！按「重新開始」再玩";
+        return;
+      }
+
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        document.getElementById("score").textContent = score;
+        food = spawnFood();
+      } else {
+        snake.pop();
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(food.x * grid + 2, food.y * grid + 2, grid - 4, grid - 4);
+
+      snake.forEach((part, i) => {
+        ctx.fillStyle = i === 0 ? "#34d399" : "#10b981";
+        ctx.fillRect(part.x * grid + 1, part.y * grid + 1, grid - 2, grid - 2);
+      });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (changingDir) return;
+      const key = e.key;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(key)) {
+        e.preventDefault();
+      }
+      if (key === "ArrowUp" && dy === 0) { dx = 0; dy = -1; changingDir = true; }
+      if (key === "ArrowDown" && dy === 0) { dx = 0; dy = 1; changingDir = true; }
+      if (key === "ArrowLeft" && dx === 0) { dx = -1; dy = 0; changingDir = true; }
+      if (key === "ArrowRight" && dx === 0) { dx = 1; dy = 0; changingDir = true; }
+    });
+
+    resetGame();
+  </script>
+</body>
+</html>
